@@ -6,6 +6,7 @@ import { AppService } from './app.service.js';
 import { DatabaseModule } from './database/database.module.js';
 import { EventsModule } from './events/events.module.js';
 import { LoggerModule } from './logger/logger.module.js';
+import { MessagingModule } from './messaging/messaging.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { TenantModule } from './tenant/tenant.module.js';
@@ -20,6 +21,7 @@ import { TenantModule } from './tenant/tenant.module.js';
     LoggerModule,
     DatabaseModule,
     RedisModule,
+    MessagingModule,
     TenantModule,
     RateLimitModule,
     EventsModule,

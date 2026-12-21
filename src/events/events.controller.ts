@@ -17,7 +17,7 @@ export class EventsController {
   constructor(private readonly events: EventsService) {}
 
   @Post()
-  @HttpCode(201)
+  @HttpCode(202)
   create(@Body() dto: CreateEventDto) {
     return this.events.create(dto);
   }

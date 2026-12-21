@@ -6,6 +6,9 @@ export class UsageEvent {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
+  @Column({ name: 'event_id', type: 'uuid', unique: true })
+  eventId!: string;
+
   @Column({ name: 'tenant_id', type: 'uuid' })
   tenantId!: string;
 
