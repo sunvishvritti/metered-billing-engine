@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { DatabaseModule } from './database/database.module.js';
 import { EventsModule } from './events/events.module.js';
+import { LoggerModule } from './logger/logger.module.js';
 import { TenantModule } from './tenant/tenant.module.js';
 
 @Module({
@@ -14,6 +15,7 @@ import { TenantModule } from './tenant/tenant.module.js';
       global: true,
       middleware: { mount: true }, // wraps each HTTP request in its own CLS context
     }),
+    LoggerModule,
     DatabaseModule,
     TenantModule,
     EventsModule,
