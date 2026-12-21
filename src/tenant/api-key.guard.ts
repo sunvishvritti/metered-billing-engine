@@ -7,6 +7,7 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { ClsService } from 'nestjs-cls';
 import { DataSource } from 'typeorm';
+import { hashApiKey } from './api-key.utils.js';
 import { TENANT_ID } from './tenant-context.js';
 
 /**
@@ -36,7 +37,7 @@ export class ApiKeyGuard implements CanActivate {
        FROM api_keys
        WHERE key_hash = $1 AND revoked_at IS NULL
        LIMIT 1`,
-      [apiKey], // in reality we'd hash the incoming key; plain text for now
+      [hashApiKey(apiKey)],
     );
 
     const match = rows[0];
