@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ClsModule } from 'nestjs-cls';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AnalysisModule } from './analysis/analysis.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { EventsModule } from './events/events.module.js';
 import { LoggerModule } from './logger/logger.module.js';
@@ -27,6 +28,7 @@ import { TenantModule } from './tenant/tenant.module.js';
     TenantModule,
     RateLimitModule,
     EventsModule,
+    AnalysisModule,
   ],
   controllers: [AppController],
   providers: [AppService],
