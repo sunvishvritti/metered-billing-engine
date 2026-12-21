@@ -2,8 +2,10 @@ import {
   Body,
   ConflictException,
   Controller,
+  Get,
   HttpCode,
   Post,
+  Query,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
@@ -31,6 +33,24 @@ class CreateTenantDto {
 @Controller('v1/tenants')
 export class TenantsController {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  /**
+   * Debounced slug-availability probe for the signup form.
+   * Returns both validity (format) and availability (not taken).
+   */
+  @Get('check-slug')
+  async checkSlug(@Query('slug') slug?: string) {
+    const trimmed = (slug ?? '').trim().toLowerCase();
+    const isValid = /^[a-z0-9-]{2,40}$/.test(trimmed);
+    if (!isValid) {
+      return { slug: trimmed, valid: false, available: false };
+    }
+    const rows: Array<{ id: string }> = await this.dataSource.query(
+      `SELECT id FROM tenants WHERE slug = $1 LIMIT 1`,
+      [trimmed],
+    );
+    return { slug: trimmed, valid: true, available: rows.length === 0 };
+  }
 
   @Post()
   @HttpCode(201)
