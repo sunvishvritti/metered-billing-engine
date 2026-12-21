@@ -8,6 +8,17 @@ import { ResponseEnvelopeInterceptor } from './common/interceptors/response-enve
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
+  app.enableCors({
+    origin: [/^http:\/\/localhost:\d+$/],
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'X-Api-Key', 'X-Request-Id'],
+    exposedHeaders: [
+      'X-Request-Id',
+      'X-RateLimit-Limit',
+      'X-RateLimit-Remaining',
+      'Retry-After',
+    ],
+  });
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
   );
