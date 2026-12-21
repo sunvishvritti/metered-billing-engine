@@ -20,8 +20,8 @@ import { RateLimitService } from './rate-limit.service.js';
  */
 @Injectable()
 export class RateLimitGuard implements CanActivate {
-  private readonly WINDOW_MS = 60_000;
-  private readonly LIMIT = 60;
+  private readonly WINDOW_MS = Number(process.env.RL_WINDOW_MS ?? 60_000);
+  private readonly LIMIT = Number(process.env.RL_LIMIT ?? 60);
 
   constructor(
     private readonly rateLimit: RateLimitService,

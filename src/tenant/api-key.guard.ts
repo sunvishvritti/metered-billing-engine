@@ -1,12 +1,15 @@
 import {
   CanActivate,
   ExecutionContext,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
+import type { Redis } from 'ioredis';
 import { ClsService } from 'nestjs-cls';
 import { DataSource } from 'typeorm';
+import { REDIS } from '../redis/redis.module.js';
 import { hashApiKey } from './api-key.utils.js';
 import { TENANT_ID } from './tenant-context.js';
 
@@ -21,8 +24,13 @@ import { TENANT_ID } from './tenant-context.js';
  */
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
+  // 5-min TTL: short enough that revocations propagate quickly, long enough to
+  // drop the DB lookup from the hot path for all repeat callers.
+  private readonly CACHE_TTL_SEC = 300;
+
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
+    @Inject(REDIS) private readonly redis: Redis,
     private readonly cls: ClsService,
   ) {}
 
@@ -32,18 +40,28 @@ export class ApiKeyGuard implements CanActivate {
 
     if (!apiKey) throw new UnauthorizedException('Missing X-Api-Key header');
 
-    const rows: Array<{ tenant_id: string }> = await this.dataSource.query(
-      `SELECT tenant_id
-       FROM api_keys
-       WHERE key_hash = $1 AND revoked_at IS NULL
-       LIMIT 1`,
-      [hashApiKey(apiKey)],
-    );
+    const hashed = hashApiKey(apiKey);
+    const cacheKey = `ak:${hashed}`;
 
-    const match = rows[0];
-    if (!match) throw new UnauthorizedException('Invalid API key');
+    // 1. Fast path — cache hit
+    let tenantId = await this.redis.get(cacheKey);
 
-    this.cls.set(TENANT_ID, match.tenant_id);
+    // 2. Cold path — fall back to DB and cache the result
+    if (!tenantId) {
+      const rows: Array<{ tenant_id: string }> = await this.dataSource.query(
+        `SELECT tenant_id
+         FROM api_keys
+         WHERE key_hash = $1 AND revoked_at IS NULL
+         LIMIT 1`,
+        [hashed],
+      );
+      const match = rows[0];
+      if (!match) throw new UnauthorizedException('Invalid API key');
+      tenantId = match.tenant_id;
+      await this.redis.set(cacheKey, tenantId, 'EX', this.CACHE_TTL_SEC);
+    }
+
+    this.cls.set(TENANT_ID, tenantId);
     return true;
   }
 }
