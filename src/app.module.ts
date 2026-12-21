@@ -8,6 +8,7 @@ import { EventsModule } from './events/events.module.js';
 import { LoggerModule } from './logger/logger.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { TenantModule } from './tenant/tenant.module.js';
 
@@ -22,6 +23,7 @@ import { TenantModule } from './tenant/tenant.module.js';
     DatabaseModule,
     RedisModule,
     MessagingModule,
+    RealtimeModule,
     TenantModule,
     RateLimitModule,
     EventsModule,
