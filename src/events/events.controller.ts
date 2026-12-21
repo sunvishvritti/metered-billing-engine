@@ -6,12 +6,13 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import { ApiKeyGuard } from '../tenant/api-key.guard.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { EventsService } from './events.service.js';
 
 @Controller('v1/events')
-@UseGuards(ApiKeyGuard)
+@UseGuards(ApiKeyGuard, RateLimitGuard)
 export class EventsController {
   constructor(private readonly events: EventsService) {}
 
