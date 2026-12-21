@@ -56,7 +56,7 @@ export class BatchConsumerService implements OnModuleInit {
             msg.content.toString(),
           ) as UsageEventMessage;
           this.buffer.push({ msg, parsed });
-          if (this.buffer.length >= this.batchSize) this.flush();
+          if (this.buffer.length >= this.batchSize) void this.flush();
           else this.scheduleFlush();
         } catch (err) {
           this.log.error({ err }, 'failed to parse message — sending to DLQ');

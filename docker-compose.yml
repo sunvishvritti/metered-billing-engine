@@ -44,6 +44,39 @@ services:
       timeout: 10s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mbe-api
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: mbe_app
+      DB_PASSWORD: mbe_app_dev_password
+      DB_NAME: mbe
+      WORKER_DB_USER: mbe
+      WORKER_DB_PASSWORD: mbe_dev_password
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      RABBITMQ_EXCHANGE: mbe.events
+      RABBITMQ_QUEUE: mbe.events.ingest
+      RABBITMQ_DLQ: mbe.events.ingest.dlq
+      RABBITMQ_PREFETCH: "100"
+      BATCH_SIZE: "100"
+      BATCH_FLUSH_MS: "250"
+      LOG_LEVEL: info
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: claude-opus-4-7
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
 volumes:
   mbe-pg-data:
   mbe-redis-data:
