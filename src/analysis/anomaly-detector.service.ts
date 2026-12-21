@@ -8,6 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { MetricsService } from '../metrics/metrics.service.js';
 import type { AnomalyReport, UsageSummary } from './analysis.types.js';
 
 export const ANTHROPIC = Symbol('ANTHROPIC');
@@ -62,6 +63,7 @@ If nothing is anomalous, return an empty anomalies array and a recommendations a
   constructor(
     @Inject(ANTHROPIC) client: Anthropic | null,
     private readonly config: ConfigService,
+    private readonly metrics: MetricsService,
   ) {
     if (client) this.client = client;
   }
@@ -98,13 +100,16 @@ If nothing is anomalous, return an empty anomalies array and a recommendations a
       ],
     });
 
+    const cacheWrite = response.usage.cache_creation_input_tokens ?? 0;
+    const cacheRead = response.usage.cache_read_input_tokens ?? 0;
+    const uncached = response.usage.input_tokens;
+    const output = response.usage.output_tokens;
+    this.metrics.claudeTokens.observe({ state: 'cache_read' }, cacheRead);
+    this.metrics.claudeTokens.observe({ state: 'cache_write' }, cacheWrite);
+    this.metrics.claudeTokens.observe({ state: 'uncached' }, uncached);
+    this.metrics.claudeTokens.observe({ state: 'output' }, output);
     this.log.log(
-      {
-        cacheWrite: response.usage.cache_creation_input_tokens,
-        cacheRead: response.usage.cache_read_input_tokens,
-        uncached: response.usage.input_tokens,
-        output: response.usage.output_tokens,
-      },
+      { cacheWrite, cacheRead, uncached, output },
       'claude usage',
     );
 

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ClsService } from 'nestjs-cls';
+import { MetricsService } from '../metrics/metrics.service.js';
 import { TENANT_ID } from '../tenant/tenant-context.js';
 import { RateLimitService } from './rate-limit.service.js';
 
@@ -26,6 +27,7 @@ export class RateLimitGuard implements CanActivate {
   constructor(
     private readonly rateLimit: RateLimitService,
     private readonly cls: ClsService,
+    private readonly metrics: MetricsService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -50,6 +52,7 @@ export class RateLimitGuard implements CanActivate {
     );
 
     if (!result.allowed) {
+      this.metrics.rateLimitRejectionsTotal.inc({ tenant: tenantId, route: req.path });
       res.setHeader(
         'Retry-After',
         Math.ceil(result.retryAfterMs / 1000).toString(),

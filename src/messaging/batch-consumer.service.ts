@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Channel, ConsumeMessage } from 'amqplib';
 import pg from 'pg';
+import { MetricsService } from '../metrics/metrics.service.js';
 import type { UsageEventMessage } from './event-publisher.service.js';
 import { RABBITMQ_PUBLISHER } from './rabbitmq.module.js';
 
@@ -27,6 +28,7 @@ export class BatchConsumerService implements OnModuleInit {
     @Inject(RABBITMQ_PUBLISHER)
     private readonly rmq: { channel: Channel },
     private readonly config: ConfigService,
+    private readonly metrics: MetricsService,
   ) {}
 
   async onModuleInit() {
@@ -109,6 +111,7 @@ export class BatchConsumerService implements OnModuleInit {
       );
       // ack all messages in the batch
       for (const { msg } of batch) this.rmq.channel.ack(msg);
+      this.metrics.eventsPersistedTotal.inc(batch.length);
     } catch (err) {
       this.log.error({ err, batchSize: batch.length }, 'batch insert failed; nacking for redelivery');
       // nack without requeue only once; RabbitMQ will route to DLQ via dead-letter config

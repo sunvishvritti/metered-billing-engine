@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { ClsService } from 'nestjs-cls';
 import { EventPublisher } from '../messaging/event-publisher.service.js';
+import { MetricsService } from '../metrics/metrics.service.js';
 import { EventsGateway } from '../realtime/events.gateway.js';
 import { UsageEvent } from '../tenant/entities/usage-event.entity.js';
 import { TENANT_ID } from '../tenant/tenant-context.js';
@@ -15,6 +16,7 @@ export class EventsService {
     private readonly publisher: EventPublisher,
     private readonly gateway: EventsGateway,
     private readonly cls: ClsService,
+    private readonly metrics: MetricsService,
   ) {}
 
   /**
@@ -34,6 +36,7 @@ export class EventsService {
     };
     await this.publisher.publish(message);
     this.gateway.broadcastUsageEvent(message);
+    this.metrics.eventsPublishedTotal.inc({ tenant: tenantId });
     return { eventId, accepted: true };
   }
 
